@@ -159,7 +159,7 @@ function render(t){
       p.forEach((s,j)=>text(s+' '+(j?v:100-v)+'%',j?PR:PX,AY(k)+8,46,{a:j?'right':'left',b:j===r?900:500,t:q}));
       const y=AY(k)+28;g.save();box(PX,y,PW,34,17);g.fillStyle='#fff';g.fill();g.clip();g.fillStyle=AC;g.fillRect(r?PR-f:PX,y,f,34);g.restore();
       g.strokeStyle=INK;g.lineWidth=5;box(PX,y,PW,34,17);g.stroke()})}
-  for(const [a,b,me] of [[S0,S5,-1],[S7,99,mine]])if(t>=a+.15&&t<b){title(me<0?'16タイプ':'16タイプの中の'+ME[0].split('|')[1],t-a-.15);
+  for(const [a,b,me] of [[S0,S5,-1],[S7,99,mine]])if(t>=a+.15&&t<b){title(me<0?'16タイプ':'私は'+NAME(ME),t-a-.15);
     TYPES.forEach((y,k)=>{const u=t-a-.2-k*.025;if(u<0)return;const hit=me<0||k===me,c=hit?INK:GRAY,e=back(u/.25);
       if(k===me){g.save();g.translate(ICX(k),ICY(k)+50);g.scale(e,e);g.fillStyle=AC;box(-107,-146,214,180,36);g.fill();g.restore()}
       art(k,ICX(k),ICY(k)-6,172,{e,line:c,fill:me<0?AC:k===me?'#fff':null});
