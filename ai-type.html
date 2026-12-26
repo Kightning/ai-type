@@ -27,27 +27,27 @@ const BG='#E2E9E5',INK='#0B3540',LINE='#A9BFBE',PALE='#EAF1EE',HIT='#F0B400',SEA
 // 4つの軸の組み合わせで16通り。並びは 短文→長文、依頼→質問、即決→推敲、集中→並行
 const AX=[['依頼','質問'],['短文','長文'],['即決','推敲'],['集中','並行']];
 const TYPES=[
-['社長','0000f0108ffffffffff9f060f9fffffff000','ひとつの仕事を短い一言で任せ、|上がってきたらすぐOKを出す、|決断の早いタイプ'],
-['投資家','01f00f00740d6183301e00c0000ddddddddd','いくつもの仕事を短い一言で任せ、|一度頼んだら口出ししない、|割り切りのいいタイプ'],
-['親方','3f87fe7ff7f97f0060060060060060060060','ひとつの仕事に絞って、|短い言葉で何度もやり直させる、|仕上がりに厳しいタイプ'],
-['指揮者','0ff0ff0c30c30c30c30c37dfffffff79e000','短い指示を次々に出して、|いくつもの作業を何度も直していく、|テンポのいいタイプ'],
-['医者','0f00f00f00f0ffffffffffff0f00f00f00f0','ひとつの問題を短い質問で確かめ、|答えが出たらすぐ手を打つ、|判断の早いタイプ'],
-['司会者','0f01f81f81f81f85fa5fa6f630c1f80601f8','いろいろな話題を短く質問して、|答えをもらったらすぐ次へ進む、|切り替えの早いタイプ'],
-['探偵','3e0630c18808808808c186383fc01e00f006','ひとつの疑問に短い質問を重ねて、|腑に落ちるまで聞き続ける、|あきらめの悪いタイプ'],
-['記者','0000f01f8ffff0fe67ef7ef7e67f0ffff000','いろいろな話題を短く質問して、|気になったら何度でも聞き直す、|好奇心の強いタイプ'],
-['建築家','0600f01f83fc7fefff7fe70e76e76e76e76e','ひとつの物に細かい指示を書いて、|やり直しなしで仕上げる、|準備に手を抜かないタイプ'],
-['料理長','0f03fc7feffffff7fe3fc3fc2f42f40003fc','やり方まで細かく書いて頼み、|いくつもの仕事を一度で片づける、|段取りのいいタイプ'],
-['映画監督','00707c766f1f9f8f00fffffffffffffff000','ひとつの作品に細かい注文を出し、|思いどおりになるまでやり直す、|こだわりの強いタイプ'],
-['編集長','1f81f80001681681681681681f80f0060000','細かい直しを何度も入れながら、|いくつもの企画を同時に進める、|注文の多いタイプ'],
-['裁判官','060fff26426476e56af9ff6f0600601f83fc','ひとつの件をくわしく相談して、|答えを聞いたら一度で決める、|慎重なタイプ'],
-['探検家','07c07c0700400600f01f81b839c79effefff','いろいろなことをくわしく質問して、|分かったらすぐ次へ向かう、|守備範囲の広いタイプ'],
-['研究者','1f809009009019810830c3fc7fe7fefff7fe','ひとつのテーマをくわしく質問して、|納得するまで何度も掘り下げる、|のめり込みやすいタイプ'],
-['発明家','1f83fc6f65fa7fe7fe3fc1f80001f80000f0','思いついたことをくわしく質問して、|いくつもの案を何度も練り直す、|アイデアの多いタイプ']];
+['丸投げ|社長','0000f0108ffffffffff9f060f9fffffff000','ひとつの仕事を短い一言で任せ、|上がってきたらすぐOKを出す、|決断の早いタイプ'],
+['ほったらかし|投資家','01f00f00740d6183301e00c0000ddddddddd','いくつもの仕事を短い一言で任せ、|一度頼んだら口出ししない、|割り切りのいいタイプ'],
+['頑固|親方','3f87fe7ff7f97f0060060060060060060060','ひとつの仕事に絞って、|短い言葉で何度もやり直させる、|仕上がりに厳しいタイプ'],
+['せっかち|指揮者','0ff0ff0c30c30c30c30c37dfffffff79e000','短い指示を次々に出して、|いくつもの作業を何度も直していく、|テンポのいいタイプ'],
+['即答|ドクター','0f00f00f00f0ffffffffffff0f00f00f00f0','ひとつの問題を短い質問で確かめ、|答えが出たらすぐ手を打つ、|判断の早いタイプ'],
+['早口|司会者','0f01f81f81f81f85fa5fa6f630c1f80601f8','いろいろな話題を短く質問して、|答えをもらったらすぐ次へ進む、|切り替えの早いタイプ'],
+['張り込み|探偵','3e0630c18808808808c186383fc01e00f006','ひとつの疑問に短い質問を重ねて、|腑に落ちるまで聞き続ける、|あきらめの悪いタイプ'],
+['突撃|記者','0000f01f8ffff0fe67ef7ef7e67f0ffff000','いろいろな話題を短く質問して、|気になったら何度でも聞き直す、|好奇心の強いタイプ'],
+['きっちり|建築家','0600f01f83fc7fefff7fe70e76e76e76e76e','ひとつの物に細かい指示を書いて、|やり直しなしで仕上げる、|準備に手を抜かないタイプ'],
+['段取り|料理長','0f03fc7feffffff7fe3fc3fc2f42f40003fc','やり方まで細かく書いて頼み、|いくつもの仕事を一度で片づける、|段取りのいいタイプ'],
+['撮り直し|監督','00707c766f1f9f8f00fffffffffffffff000','ひとつの作品に細かい注文を出し、|思いどおりになるまでやり直す、|こだわりの強いタイプ'],
+['赤ペン|編集長','1f81f80001681681681681681f80f0060000','細かい直しを何度も入れながら、|いくつもの企画を同時に進める、|注文の多いタイプ'],
+['熟読|裁判官','060fff26426476e56af9ff6f0600601f83fc','ひとつの件をくわしく相談して、|答えを聞いたら一度で決める、|慎重なタイプ'],
+['下調べ|探検家','07c07c0700400600f01f81b839c79effefff','いろいろなことをくわしく質問して、|分かったらすぐ次へ向かう、|守備範囲の広いタイプ'],
+['とことん|研究者','1f809009009019810830c3fc7fe7fefff7fe','ひとつのテーマをくわしく質問して、|納得するまで何度も掘り下げる、|のめり込みやすいタイプ'],
+['質問攻め|発明家','1f83fc6f65fa7fe7fe3fc1f80001f80000f0','思いついたことをくわしく質問して、|いくつもの案を何度も練り直す、|アイデアの多いタイプ']];
 const {sin,cos,PI,min,max,abs,floor,ceil,round,hypot,atan2}=Math;
 const cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,mix=(a,b,u)=>a+(b-a)*u,out=u=>1-(1-cl(u))**3,back=u=>{u=cl(u)-1;return 1+2.3*u*u*u+1.3*u*u};
 const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/2**32};
 const all=f=>Array.from({length:N},(_,i)=>f(i)),R=rng(7),shade=all(()=>SEA[floor(R()*5)]),jit=all(()=>[R()*2-1,R()*2-1]);
-const [aq,al,am,ap]=DATA.axis.map(v=>+(v>=50)),mine=al*8+aq*4+am*2+ap,ME=TYPES[mine];
+const [aq,al,am,ap]=DATA.axis.map(v=>+(v>=50)),mine=al*8+aq*4+am*2+ap,ME=TYPES[mine],name=y=>y[0].replace("|","");
 
 // 8つの数字を、ふつうの人の何倍かで比べて上から3つ
 const D=DATA,M=max(1,D.days/30),HR=D.hours,WK=D.week,sum=a=>a.reduce((x,y)=>x+y,0),peak=WK.indexOf(max(...WK)),cnt=v=>[v.toLocaleString(),'回'],night=sum(HR.slice(0,5));
@@ -155,15 +155,15 @@ function render(t){
   if(sj>=0){const o=ST[sj],u=t-SA(sj);text(o.t,60,320,100,{t:u});
     if(t<SB(sj)-.1){if(o.p&&pics[sj].f)pics[sj].f(u)}else text(o.n[1],nums[sj].x,nums[sj].y,130,{t:t-SB(sj)-.35})}
   if(t>=S5+.15&&t<S6){text('診断中',60,320,100,{c:PALE,t:t-S5-.15});const h=rowAt(t);
-    TYPES.forEach((y,k)=>text(y[0],84,TY(k)+21,60,{c:abs(h-k)<.5?INK:'#8FB0BA',t:t-S5-.1-k*.01}))}
+    TYPES.forEach((y,k)=>text(name(y),84,TY(k)+21,60,{c:abs(h-k)<.5?INK:'#8FB0BA',t:t-S5-.1-k*.01}))}
   if(t>=S6+.12&&t<S7){const u=back((t-S6-.05)/.3);
-    text('診断結果',W/2,245,60,{a:'center'});g.save();g.translate(W/2,400);g.scale(mix(1.7,1,u),mix(1.7,1,u));text(ME[0],0,82,220,{a:'center',b:900});g.restore();
+    text('診断結果',W/2,245,60,{a:'center'});g.save();g.translate(W/2,400);g.scale(mix(1.7,1,u),mix(1.7,1,u));text(name(ME),0,82,220,{a:'center',b:900});g.restore();
     ME[2].split('|').forEach((s,k)=>text(s,W/2,600+k*76,54,{a:'center',t:t-S6-.5-k*.12}));
     AX.forEach((p,k)=>p.forEach((s,j)=>text(s,j?840:240,AY(k)+22,60,{a:j?'left':'right',c:j===[aq,al,am,ap][k]?INK:'#8F6800',t:t-S6-1.2-k*.12})))}
   for(const [a,b,me] of [[S0,S5-.2,-1],[S7,99,mine]])if(t>=a+.2&&t<b){text('AIの使い方16タイプ',W/2,320,100,{a:'center',t:t-a-.2});
     TYPES.forEach((y,k)=>{const u=t-a-.55-k*.03;if(u<0)return;
       g.globalAlpha=cl(u/.15);icon(k,ICX(k),ICY(k),13).forEach(p=>{g.fillStyle=k===me?INK:PALE;g.fillRect(p.x-5.8,p.y-5.8,11.6,11.6)});g.globalAlpha=1;
-      text(y[0],ICX(k),ICY(k)+158,56,{a:'center',m:232})});
+      y[0].split('|').forEach((s,j)=>text(s,ICX(k),ICY(k)+148+j*46,40,{a:'center',m:240}))});
     if(me>=0)text('By AIハック主夫',1020,1790,36,{a:'right',b:700,t:t-a-1.3})}
 }
 
@@ -201,7 +201,7 @@ async function start(dest,tick,done){
   const me=cur={s},t0=ctx.currentTime+.06;s.start(t0);
   const draw=()=>{const t=ctx.currentTime-t0;render(max(0,t));tick&&tick(t);if(t>=END&&cur===me){stop();render(END);done&&done()}};
   const loop=()=>{if(cur!==me)return;draw();if(cur===me)me.r=requestAnimationFrame(loop)};me.i=setInterval(()=>{if(cur===me&&document.hidden)draw()},250);loop()}
-$('share').onclick=()=>open('https://x.com/intent/post?text='+encodeURIComponent(`AIの使い方16タイプ診断、私は${ME[0]}でした。あなたは何タイプ？`),'_blank','noopener');
+$('share').onclick=()=>open('https://x.com/intent/post?text='+encodeURIComponent(`AIの使い方16タイプ診断、私は${name(ME)}でした。あなたは何タイプ？`),'_blank','noopener');
 $('play').onclick=()=>{msg('');start()};
 $('save').onclick=async()=>{
   const lock=v=>{['play','save','share'].forEach(i=>$(i).disabled=v)};
