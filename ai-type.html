@@ -200,8 +200,8 @@ async function start(dest,tick,done){
   stop();ctx=ctx||new AudioContext({sampleRate:48000});await ctx.resume();const b=await(snd=snd||sound());
   const s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);if(dest)s.connect(dest);
   const me=cur={s},t0=ctx.currentTime+.06;s.start(t0);
-  const draw=()=>{const t=ctx.currentTime-t0;render(max(0,t));tick&&tick(t);if(t>=END&&cur===me){stop();render(END);done&&done()}};
-  const loop=()=>{if(cur!==me)return;draw();if(cur===me)me.r=requestAnimationFrame(loop)};me.i=setInterval(()=>{if(cur===me&&document.hidden)draw()},250);loop()}
+  let last=0;const draw=()=>{last=performance.now();const t=ctx.currentTime-t0;render(max(0,t));tick&&tick(t);if(t>=END&&cur===me){stop();render(END);done&&done()}};
+  const loop=()=>{if(cur!==me)return;draw();if(cur===me)me.r=requestAnimationFrame(loop)};me.i=setInterval(()=>{if(cur===me&&performance.now()-last>(document.hidden?6:40))draw()},8);loop()}      // タブが裏に回ると requestAnimationFrame が止まるので、代わりに描く
 $('share').onclick=()=>open('https://x.com/intent/post?text='+encodeURIComponent(`2026年のAIタイプ診断、私は${NAME(ME)}でした。あなたは何タイプ？`),'_blank','noopener');
 $('play').onclick=()=>{msg('');start()};
 $('save').onclick=async()=>{
