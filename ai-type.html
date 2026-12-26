@@ -159,11 +159,13 @@ function render(t){
       p.forEach((s,j)=>text(s+' '+(j?v:100-v)+'%',j?PR:PX,AY(k)+8,46,{a:j?'right':'left',b:j===r?900:500,t:q}));
       const y=AY(k)+28;g.save();box(PX,y,PW,34,17);g.fillStyle='#fff';g.fill();g.clip();g.fillStyle=AC;g.fillRect(r?PR-f:PX,y,f,34);g.restore();
       g.strokeStyle=INK;g.lineWidth=5;box(PX,y,PW,34,17);g.stroke()})}
-  for(const [a,b,me] of [[S0,S5,-1],[S7,99,mine]])if(t>=a+.15&&t<b){title(me<0?'16タイプ':'私は'+NAME(ME),t-a-.15);
-    TYPES.forEach((y,k)=>{const u=t-a-.2-k*.025;if(u<0)return;const hit=me<0||k===me,c=hit?INK:GRAY,e=back(u/.25);
-      if(k===me){g.save();g.translate(ICX(k),ICY(k)+50);g.scale(e,e);g.fillStyle=AC;box(-107,-146,214,180,36);g.fill();g.restore()}
-      art(k,ICX(k),ICY(k)-6,172,{e,line:c,fill:me<0?AC:k===me?'#fff':null});
-      const [pre,job]=y[0].split('|');text(pre,ICX(k),ICY(k)+122,28,{a:'center',m:200,c});text(job,ICX(k),ICY(k)+176,48,{a:'center',m:200,c})})}
+  for(const [a,b,me] of [[S0,S5,-1],[S7,99,mine]])if(t>=a+.15&&t<b){const q=t-a-.95,dy=me<0?0:66;      // qは、最後の場面でタイプ名が出てからの秒数
+    if(me<0)title('16タイプ',t-a-.15);else{text('あなたは'+'・'.repeat(cl(floor((t-a-.15)/.2),0,3)),PX,318,56,{t:t-a-.15});
+      if(q>0){const e=back(q/.3);g.save();g.translate(PX,440);g.scale(e,e);text(NAME(ME),0,0,118,{b:900});const w=min(PW,g.measureText(NAME(ME)).width);g.fillStyle=AC;box(0,22,w,16,8);g.fill();g.restore()}}
+    TYPES.forEach((y,k)=>{const u=t-a-.2-k*.025;if(u<0)return;const on=k===me&&q>0,y0=ICY(k)+dy,c=me<0||on?INK:GRAY,e=back(u/.25);
+      if(on){g.save();g.translate(ICX(k),y0+50);const z=back(q/.3);g.scale(z,z);g.fillStyle=AC;box(-107,-146,214,180,36);g.fill();g.restore()}
+      art(k,ICX(k),y0-6,172,{e,line:c,fill:me<0?AC:on?'#fff':null});
+      const [pre,job]=y[0].split('|');text(pre,ICX(k),y0+122,28,{a:'center',m:200,c});text(job,ICX(k),y0+176,48,{a:'center',m:200,c})})}
 }
 
 // 音
@@ -186,7 +188,7 @@ async function sound(){
   ST.forEach((_,j)=>boom(SA(j)+.2,.8));
   for(let t=S5+.2;t<S6-.3;t+=.05)noise(t,.06,.02+.2*((t-S5)/2.7)**3,1200+900*(t-S5));
   for(let k=1;k<=HOPS;k++)tick(hop(k),k===HOPS?.5:.3);
-  boom(S6,1.2);noise(S6,1.1,.22,5000,'highpass');boom(END-.5);
+  boom(S6,1.2);boom(S7+.95,.8);noise(S6,1.1,.22,5000,'highpass');boom(END-.5);
   const b=await ac.startRendering(),d=[0,1].map(c=>b.getChannelData(c));let q=0;
   for(const x of d)for(let i=0;i<x.length;i++)q=max(q,abs(x[i]=Math.tanh(x[i]*GAIN)));
   for(const x of d)for(let i=0;i<x.length;i++)x[i]*=.88/q*min(1,(x.length-i)/960);return b}
