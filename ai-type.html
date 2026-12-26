@@ -1,170 +1,169 @@
 <!doctype html>
-<html lang="ja"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width"><title>AIの使い方16タイプ診断</title>
+<html lang="ja"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob:; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width"><title>AIタイプ診断</title>
 <script>
 // ▼ 書き換えるのはここだけ
 const DATA={
   works:[["8月","作った物の名前"],["9月","作った物の名前"]],
-  words:[["もっと",10],["ありがとう",1]],
+  words:[["もっと",10],["いい感じ",5],["ありがとう",1]],
   axis:[40,60,60,60],
-  days:150,run:60,code:20000,search:300,stop:20,sorry:20,streak:10,
-  hours:[0,0,0,0,0,0,0,1,2,3,3,3,3,3,3,3,3,3,3,4,5,5,4,2],
-  week:[1,1,1,1,1,2,2]
+  sorry:5,streak:10,skills:3,
+  hours:[0,0,0,0,0,0,0,1,2,3,3,3,3,3,3,3,3,3,3,4,5,5,4,2]
 };
 // ▲ ここまで
 </script>
 <style>
-body{margin:0;background:#E2E9E5;color:#0B3540;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif}
+body{margin:0;background:#F1F2F6;color:#1D1C1D;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif}
 main{width:min(100vw,calc((100vh - 116px)*.5625));margin:auto}canvas{display:block;width:100%}
 div{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 0}
-button{flex:1 0 auto;padding:0 8px;min-height:48px;font-family:inherit;font-size:16px;font-weight:700;border-radius:6px;border:2px solid #0B3540;background:none;color:#0B3540;cursor:pointer}
-#save{background:#0B3540;color:#fff}button:disabled{opacity:.45}p{margin:8px 16px;font-size:15px}
+button{flex:1 0 auto;padding:0 8px;min-height:48px;font-family:inherit;font-size:16px;font-weight:700;border-radius:10px;border:1px solid #C9CCD6;background:#fff;color:#1D1C1D;cursor:pointer}
+#save{background:#1D1C1D;border-color:#1D1C1D;color:#fff}button:disabled{opacity:.45}p{margin:8px 16px;font-size:15px}
 </style>
 <main><canvas id="c" width="1080" height="1920"></canvas><div><button id="play">再生</button><button id="save">動画を保存</button><button id="share">Xで共有</button></div><p id="msg" role="status"></p></main>
 <script>
-const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),W=1080,H=1920,N=600;
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),W=1080,H=1920;
 const F='"Noto Sans JP","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif';
-const BG='#E2E9E5',INK='#0B3540',LINE='#A9BFBE',PALE='#EAF1EE',HIT='#F0B400',SEA=['#93BDC4','#689FAA','#478793','#226474','#0B4453'];
+// 黒と差し色の2色。ADは白い文字をのせる面の色。表紙と診断中は差し色の上に白い文字、診断結果は白い面に黒い文字
+const INK='#1D1C1D',AC='#F47B54',AD='#F47B54',GRAY='#80828F',OFF='#E1E4EC';
+const NAME=y=>y[0].replace('|','');
 // 4つの軸の組み合わせで16通り。並びは 短文→長文、依頼→質問、即決→推敲、集中→並行
 const AX=[['依頼','質問'],['短文','長文'],['即決','推敲'],['集中','並行']];
 const TYPES=[
-['丸投げ|社長','0000f0108ffffffffff9f060f9fffffff000','ひとつの仕事を短い一言で任せ、|上がってきたらすぐOKを出す、|決断の早いタイプ'],
-['ほったらかし|投資家','01f00f00740d6183301e00c0000ddddddddd','いくつもの仕事を短い一言で任せ、|一度頼んだら口出ししない、|割り切りのいいタイプ'],
-['頑固|親方','3f87fe7ff7f97f0060060060060060060060','ひとつの仕事に絞って、|短い言葉で何度もやり直させる、|仕上がりに厳しいタイプ'],
-['せっかち|指揮者','0ff0ff0c30c30c30c30c37dfffffff79e000','短い指示を次々に出して、|いくつもの作業を何度も直していく、|テンポのいいタイプ'],
-['即答|ドクター','0f00f00f00f0ffffffffffff0f00f00f00f0','ひとつの問題を短い質問で確かめ、|答えが出たらすぐ手を打つ、|判断の早いタイプ'],
-['早口|司会者','0f01f81f81f81f85fa5fa6f630c1f80601f8','いろいろな話題を短く質問して、|答えをもらったらすぐ次へ進む、|切り替えの早いタイプ'],
-['張り込み|探偵','3e0630c18808808808c186383fc01e00f006','ひとつの疑問に短い質問を重ねて、|腑に落ちるまで聞き続ける、|あきらめの悪いタイプ'],
-['突撃|記者','0000f01f8ffff0fe67ef7ef7e67f0ffff000','いろいろな話題を短く質問して、|気になったら何度でも聞き直す、|好奇心の強いタイプ'],
-['きっちり|建築家','0600f01f83fc7fefff7fe70e76e76e76e76e','ひとつの物に細かい指示を書いて、|やり直しなしで仕上げる、|準備に手を抜かないタイプ'],
-['段取り|料理長','0f03fc7feffffff7fe3fc3fc2f42f40003fc','やり方まで細かく書いて頼み、|いくつもの仕事を一度で片づける、|段取りのいいタイプ'],
-['撮り直し|監督','00707c766f1f9f8f00fffffffffffffff000','ひとつの作品に細かい注文を出し、|思いどおりになるまでやり直す、|こだわりの強いタイプ'],
-['赤ペン|編集長','1f81f80001681681681681681f80f0060000','細かい直しを何度も入れながら、|いくつもの企画を同時に進める、|注文の多いタイプ'],
-['熟読|裁判官','060fff26426476e56af9ff6f0600601f83fc','ひとつの件をくわしく相談して、|答えを聞いたら一度で決める、|慎重なタイプ'],
-['下調べ|探検家','07c07c0700400600f01f81b839c79effefff','いろいろなことをくわしく質問して、|分かったらすぐ次へ向かう、|守備範囲の広いタイプ'],
-['とことん|研究者','1f809009009019810830c3fc7fe7fefff7fe','ひとつのテーマをくわしく質問して、|納得するまで何度も掘り下げる、|のめり込みやすいタイプ'],
-['質問攻め|発明家','1f83fc6f65fa7fe7fe3fc1f80001f80000f0','思いついたことをくわしく質問して、|いくつもの案を何度も練り直す、|アイデアの多いタイプ']];
-const {sin,cos,PI,min,max,abs,floor,ceil,round,hypot,atan2}=Math;
+['丸投げ|社長','ひとつの仕事を短い一言で任せ、|上がってきたらすぐOKを出す、|決断の早いタイプ'],
+['ほったらかし|投資家','いくつもの仕事を短い一言で任せ、|一度頼んだら口出ししない、|割り切りのいいタイプ'],
+['頑固|親方','ひとつの仕事に絞って、|短い言葉で何度もやり直させる、|仕上がりに厳しいタイプ'],
+['せっかち|指揮者','短い指示を次々に出して、|いくつもの作業を何度も直していく、|テンポのいいタイプ'],
+['即答|ドクター','ひとつの問題を短い質問で確かめ、|答えが出たらすぐ手を打つ、|判断の早いタイプ'],
+['早口|司会者','いろいろな話題を短く質問して、|答えをもらったらすぐ次へ進む、|切り替えの早いタイプ'],
+['張り込み|探偵','ひとつの疑問に短い質問を重ねて、|腑に落ちるまで聞き続ける、|あきらめの悪いタイプ'],
+['突撃|記者','いろいろな話題を短く質問して、|気になったら何度でも聞き直す、|好奇心の強いタイプ'],
+['きっちり|建築家','ひとつの物に細かい指示を書いて、|やり直しなしで仕上げる、|準備に手を抜かないタイプ'],
+['段取り|料理長','やり方まで細かく書いて頼み、|いくつもの仕事を一度で片づける、|段取りのいいタイプ'],
+['撮り直し|監督','ひとつの作品に細かい注文を出し、|思いどおりになるまでやり直す、|こだわりの強いタイプ'],
+['赤ペン|編集長','細かい直しを何度も入れながら、|いくつもの企画を同時に進める、|注文の多いタイプ'],
+['熟読|裁判官','ひとつの件をくわしく相談して、|答えを聞いたら一度で決める、|慎重なタイプ'],
+['下調べ|探検家','いろいろなことをくわしく質問して、|分かったらすぐ次へ向かう、|守備範囲の広いタイプ'],
+['とことん|研究者','ひとつのテーマをくわしく質問して、|納得するまで何度も掘り下げる、|のめり込みやすいタイプ'],
+['質問攻め|発明家','思いついたことをくわしく質問して、|いくつもの案を何度も練り直す、|アイデアの多いタイプ']];
+const {sin,min,max,floor,ceil,round,abs,PI}=Math;
 const cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,mix=(a,b,u)=>a+(b-a)*u,out=u=>1-(1-cl(u))**3,back=u=>{u=cl(u)-1;return 1+2.3*u*u*u+1.3*u*u};
 const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/2**32};
-const all=f=>Array.from({length:N},(_,i)=>f(i)),R=rng(7),shade=all(()=>SEA[floor(R()*5)]),jit=all(()=>[R()*2-1,R()*2-1]);
-const [aq,al,am,ap]=DATA.axis.map(v=>+(v>=50)),mine=al*8+aq*4+am*2+ap,ME=TYPES[mine],name=y=>y[0].replace("|","");
+const [aq,al,am,ap]=DATA.axis.map(v=>+(v>=50)),mine=al*8+aq*4+am*2+ap,ME=TYPES[mine];
 
-// 8つの数字を、ふつうの人の何倍かで比べて上から3つ
-const D=DATA,M=max(1,D.days/30),HR=D.hours,WK=D.week,sum=a=>a.reduce((x,y)=>x+y,0),peak=WK.indexOf(max(...WK)),cnt=v=>[v.toLocaleString(),'回'],night=sum(HR.slice(0,5));
-const ST=[['稼働時間',D.run/M/10,[D.run+'','時間'],'clock'],['コード量',D.code/M/12e3,D.code<1e4?[D.code.toLocaleString(),'行']:[round(D.code/1e4)+'','万行'],'code'],['検索回数',D.search/M/75,cnt(D.search),'lens'],['中断回数',D.stop/M/8,cnt(D.stop)],['謝罪回数',D.sorry/M/10,cnt(D.sorry)],['連続利用',D.streak/10,[D.streak+'','日']],
-['深夜利用',night/sum(HR)/.08,cnt(night),'bars',HR,HR.map((_,i)=>i%6?'':i+'時')],['利用曜日',WK[peak]/sum(WK)/.22,['月火水木金土日'[peak],'曜日'],'bars',WK,[...'月火水木金土日']]].map(([t,s,n,p,v,l],i)=>({t:'AIの'+t,s,n,p,v,l,i})).sort((a,b)=>b.s-a.s).slice(0,3).sort((a,b)=>a.i-b.i);
+// 線画。100×100のマスに描く。[色を塗る形, 線]
+const CI=(x,y,r)=>`M${x+r} ${y}a${r} ${r} 0 1 1-${2*r} 0a${r} ${r} 0 1 1 ${2*r} 0z`;
+const ART=[
+['M14 36h72q5 0 5 5v38q0 5-5 5h-72q-5 0-5-5v-38q0-5 5-5z','M14 36h72q5 0 5 5v38q0 5-5 5h-72q-5 0-5-5v-38q0-5 5-5zM36 36v-9q0-6 6-6h16q6 0 6 6v9M9 57h33M58 57h33M42 50h16v14h-16z'],
+['M12 66h16v22h-16zM42 54h16v34h-16zM72 38h16v50h-16z','M12 66h16v22h-16zM42 54h16v34h-16zM72 38h16v50h-16zM10 48L36 28L50 37L80 13M65 11h17v16'],
+['M18 14h42q20 0 26 24q-12-10-26-7v7h-42z','M18 14h42q20 0 26 24q-12-10-26-7v7h-42zM33 38h15l3 48q0 5-5 5h-11q-5 0-5-5z'],
+['M37 28L83 16V32L37 44z'+'M37 78a12 10 0 1 1-24 0a12 10 0 1 1 24 0zM83 68a12 10 0 1 1-24 0a12 10 0 1 1 24 0z','M37 78V28L83 16V68M37 44L83 32M37 78a12 10 0 1 1-24 0a12 10 0 1 1 24 0zM83 68a12 10 0 1 1-24 0a12 10 0 1 1 24 0z'],
+[CI(78,46,13)+'M16 12v24q0 20 20 20t20-20v-24z','M25 12h-9v24q0 20 20 20t20-20v-24h-9M36 56v12q0 21 21 21t21-21v-9'+CI(78,46,13)+CI(78,46,3)],
+['M50 7a18 18 0 0 1 18 18v23a18 18 0 0 1-36 0v-23a18 18 0 0 1 18-18z','M50 7a18 18 0 0 1 18 18v23a18 18 0 0 1-36 0v-23a18 18 0 0 1 18-18zM19 44v4a31 31 0 0 0 62 0v-4M50 79v13M33 92h34M42 25h16M42 36h16'],
+[CI(42,42,31),CI(42,42,31)+'M61 70l9-9 20 20q4 4 0 8t-9 1zM25 41q1-14 15-17'],
+['M12 30h18l7-12h26l7 12h18q4 0 4 4v46q0 4-4 4h-76q-4 0-4-4v-46q0-4 4-4z','M12 30h18l7-12h26l7 12h18q4 0 4 4v46q0 4-4 4h-76q-4 0-4-4v-46q0-4 4-4z'+CI(50,56,17)+CI(50,56,6)+'M77 42h4'],
+['M20 42L50 14L80 42V88H20z','M8 50L50 12L92 50M20 41v47h60v-47M42 88v-25h17v25M69 27v-14h11v24'],
+['M28 62q-18-2-18-19t18-18q6-15 22-15t22 15q18 1 18 18t-18 19v27h-44z','M28 62q-18-2-18-19t18-18q6-15 22-15t22 15q18 1 18 18t-18 19v27h-44zM28 75h44M42 61v-11M58 61v-11'],
+['M12 42h76v46h-76z','M12 42h76v46h-76zM12 42L8 28L82 9L86 23zM26 23l9 13M45 18l9 13M64 14l9 12M25 58h32M25 72h20'],
+['M16 80l6-22L66 14q4-4 8 0l10 10q4 4 0 8L40 74z','M16 80l6-22L66 14q4-4 8 0l10 10q4 4 0 8L38 74zM22 58l16 16M57 23l18 18M52 91q8-9 16 0t18-1'],
+['M5 56h26a13 12 0 0 1-26 0zM69 56h26a13 12 0 0 1-26 0z','M50 19v68M31 89h38M18 27h64M18 27L5 56h26zM82 27L69 56h26zM5 56a13 12 0 0 0 26 0M69 56a13 12 0 0 0 26 0'+CI(50,14,6)],
+['M6 87L42 31L60 59L68 47L94 87z','M6 87L42 31L60 59L68 47L94 87zM42 31V7l24 8l-24 9M30 50l9 7 6-8 8 6'],
+['M27 62h46L84 80q4 9-5 9h-58q-9 0-5-9z','M36 10h28M42 10v28L16 80q-4 9 5 9h58q9 0 5-9L58 38V10M27 62h46'+CI(44,76,3)+CI(60,73,4)],
+['M36 70q0-9-8-17a28 28 0 1 1 44 0q-8 8-8 17z','M36 70q0-9-8-17a28 28 0 1 1 44 0q-8 8-8 17zM37 80h26M42 90h16M41 43l9 9 9-9M50 52v18']
+].map(a=>a.map(d=>new Path2D(d)));
+// u=線がのびる進み具合。色は線から少しずらして塗る
+const art=(k,x,y,z,o={})=>{const u=o.u??1;if(u<=0)return;g.save();g.translate(x,y);g.rotate(o.a||0);const s=z/100*(o.e??1);g.scale(s,s);g.translate(-50,-50);
+  if(o.fill!==null){g.save();g.globalAlpha=cl(u*2-1);g.translate(6,5);g.fillStyle=o.fill||AC;g.fill(ART[k][0]);g.restore()}
+  if(u<1)g.setLineDash([320*u,320]);g.strokeStyle=o.line||INK;g.lineWidth=o.w||4.6;g.lineCap=g.lineJoin='round';g.stroke(ART[k][1]);g.restore()};
+// 線の四角。同じように、色をずらして敷く
+const card=(x,y,w,h,r,f='#fff',b=AC,d=12)=>{if(b){g.fillStyle=b;box(x+d,y+d,w,h,r);g.fill()}g.fillStyle=f;box(x,y,w,h,r);g.fill();g.strokeStyle=INK;g.lineWidth=7;g.stroke()};
 
-// 秒数（0.5秒が1拍）。作った物は、件数が変わっても合計7秒
-const K=DATA.works.length,S2=3,WT=7,STEP=min(1.4,WT/K),OPEN=k=>S2+.5+k*STEP,S3=ceil(OPEN(K)*2+2.4)/2,WD=DATA.words,WA=k=>S3+k*2,S4=WA(WD.length),SA=j=>S4+j*3,SB=j=>SA(j)+(ST[j].p?1.5:.3),S0=SA(ST.length),S5=S0+4,S6=S5+4,S7=S6+6,END=S7+4;
+// 枠。P0〜P1が白い面、PXから幅PWが中身
+const PX=112,PW=856,PR=PX+PW,P0=230,P1=1780,PAGE='#F1F2F6',box=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
 
-// 文字をタイルの点に直す
-function glyph(s,cx,cy,bw,bh,n){
-  const c=document.createElement('canvas'),q=c.getContext('2d',{willReadFrequently:true});
-  for(let p=8;;p++){
-    const w=ceil(bw/p),h=ceil(bh/p);c.width=w*4;c.height=h*4;let z=h*4;q.font=`900 ${z}px ${F}`;
-    z=floor(z*min(1.05,w*3.9/q.measureText(s).width));q.font=`900 ${z}px ${F}`;q.textAlign='center';q.textBaseline='middle';q.fillText(s,w*2,h*2);
-    const d=q.getImageData(0,0,w*4,h*4).data,o=[];
-    for(let y=0;y<h;y++)for(let x=0;x<w;x++){let a=0;for(let k=0;k<16;k++)a+=d[((y*4+(k>>2))*w*4+x*4+k%4)*4+3];if(a>2000)o.push({x:cx+(x-w/2+.5)*p,y:cy+(y-h/2+.5)*p,w:p*.86,h:p*.86})}
-    if(o.length<=n)return o}
+const D=DATA,HR=D.hours,sum=a=>a.reduce((x,y)=>x+y,0),cnt=v=>[v.toLocaleString(),'回'],night=sum(HR.slice(0,5));
+// 上から3つを出す。0の項目は飛ばして、次の項目に替える
+const ST=[['AIへの頼みごと',cnt(sum(HR))],['作ったスキル',[(D.skills||0)+'','個']],['AIが謝った回数',cnt(D.sorry)],['AIの連続利用',[D.streak+'','日']],['AIの深夜利用',cnt(night)]].filter(([,n])=>parseFloat(n[0])>0).slice(0,3).map(([t,n])=>({t,n}));
+
+// 秒数（0.5秒が1拍）。言葉と数字は、それぞれ1画面に3つまで
+const WD=DATA.words.slice(0,3),K=DATA.works.length,S2=2.5,STEP=min(.6,4/K),OPEN=k=>S2+.3+k*STEP,S3=ceil((OPEN(K)+.9)*2)/2,WA=k=>S3+.2+k*.45,S4=S3+3,SA=j=>S4+.2+j*.55,S0=S4+3.5,S5=S0+2,S6=S5+3,S7=S6+5.5,END=S7+4,CUT=[0,S2,S3,S4,S0,S5,S6,S7,END];
+
+// 表紙。白地に線画を散らし、中央に題名の札を置く
+const SCAT=[[9,175,365,185,-.16],[3,415,335,160,.12],[7,665,365,185,-.1],[12,905,350,185,.12],[0,265,590,170,.1],[6,540,575,165,-.12],[14,815,590,175,.1],[5,945,1525,185,.1],[8,140,1525,185,-.1],[2,335,1670,170,-.14],[11,560,1690,165,.06],[13,785,1670,185,-.06]];
+function cover(t){
+  SCAT.forEach(([k,x,y,z,a],i)=>art(k,x,y,z*1.1,{a}));
+  card(130,715,820,600,40,AD,INK,16);
+  text('2026',W/2,1050,360,{a:'center',b:900,c:'#fff',m:740});text('AIタイプ診断',W/2,1232,130,{a:'center',b:900,c:'#fff',m:740});
+  if(t>.9){const e=back((t-.9)/.25);g.save();g.translate(W/2,1412);g.scale(e,e);g.fillStyle=INK;box(-330,-54,660,108,54);g.fill();text('あなたは何タイプ？',0,22,62,{a:'center',b:900,c:'#fff'});g.restore()}
 }
-const icon=(k,cx,cy,p,c)=>{const o=[],s=TYPES[k][1];for(let y=0;y<12;y++){const v=parseInt(s.substr(y*3,3),16);for(let x=0;x<12;x++)if(v>>11-x&1)o.push({x:cx+(x-5.5)*p,y:cy+(y-5.5)*p,w:p*.86,h:p*.86,c})}return o};
-const fill=l=>all(i=>{const p=l[i%l.length];return{r:0,...p,c:p.c||shade[i]}});
 
 // 並べ方
-const year=fill(glyph('2026',W/2,1040,960,560,N));
-const ask=fill(glyph('？',W/2,1040,800,700,N));
-const band=all(i=>({x:60+(floor(i/10)+.5)*16,y:1640+(i%10+.5)*13,w:14,h:11,r:0,c:shade[i]}));
-const RH=min(90,960/K),RY=k=>350+(k+1)*RH,rowOf=i=>floor(i/N*K);
-const rows=all(i=>{const k=rowOf(i),a=ceil(k*N/K),n=ceil((k+1)*N/K)-a;return{x:60+(i-a+.5)*960/n,y:RY(k),w:960/n*.8,h:5,r:0,c:shade[i]}});
-const words=WD.map(w=>fill(glyph(w[0],W/2,850,960,700,N)));
-// 数字の前に出す絵。clock=時計 code=プログラム lens=虫めがね bars=棒
-const PIC={
-clock(){const A=(a,r,w,h)=>({x:W/2+sin(a)*r,y:960-cos(a)*r,w,h,r:a});
-  return{L:(i,t)=>{if(i<360)return{...A((i%120)*PI/60,455-floor(i/120)*24,i%10?17:24,19,0),c:i%10?shade[i]:INK};const m=i<480,k=(i-360)%120,a=max(0,t)*(m?7.5:.625)+(m?0:-1.05),q=A(a,(floor(k/4)+.5)*(m?11:7.4),11,m?10:7,0),o=(k%4-1.5)*(m?8:11);return{...q,x:q.x+cos(a)*o,y:q.y+sin(a)*o,c:m?HIT:INK}},o:all(i=>i<360?i%120/120:.5)}},
-code(){const r=rng(31),q=[];let y=0,x=0,d=0;for(let i=0;i<N;i++){const w=22+r()*r()*120;if(x+w>900||(x>d*56&&r()<.2)){y++;d=cl(d+floor(r()*3)-1,0,4);x=d*56}q.push({x:60+x+w/2,y,w,c:r()<.09?HIT:SEA[1+floor(r()*4)]});x+=w+12}
-  const n=y+1,p=27;return{L:(i,t)=>{const e=q[i],v=((e.y*p-max(0,t)*150)%(n*p)+n*p)%(n*p);return{x:v>1200?-200:e.x,y:420+min(v,1200),w:e.w,h:max(1,17*cl(v/20)*cl((1200-v)/20)),r:0,c:e.c}},o:q.map(e=>e.y/n)}},
-lens(){const at=t=>[480+300*sin(t*2.1-1.1),980+360*sin(t*3.3+.4)];
-  return{L:(i,t)=>{const x=60+(i%30+.5)*32,y=400+(floor(i/30)+.5)*61,[a,b]=at(t),e=cl(1.6-hypot(x-a,y-b)/120);return{x:x+(x-a)*e*.35,y:y+(y-b)*e*.35,w:24+e*12,h:50+e*15,r:0,c:e>.35?HIT:shade[i]}},o:all(i=>i%30/30),
-    f(u){const[a,b]=at(u),z=back((u-.35)/.3);if(u<.35)return;g.save();g.translate(a,b);g.scale(z,z);g.strokeStyle=INK;g.lineWidth=20;g.beginPath();g.arc(0,0,165,0,7);g.stroke();g.lineWidth=40;g.beginPath();g.moveTo(130,130);g.lineTo(225,225);g.stroke();g.restore()}}},
-bars(o){const n=o.v.length,m=floor(N/n),X=max(...o.v),w=960/n;
-  return{L:all(i=>{const k=i%n,j=floor(i/n)%m,h=1080*o.v[k]/X/m;return{x:60+(k+.5)*w,y:1560-(j+.5)*h,w:w*.8,h:max(.5,h-(m<40?2:1)),r:0,c:o.v[k]===X?HIT:SEA[1+j*7%4]}}),o:all(i=>i%n/n),
-    f(u){o.l.forEach((s,k)=>s&&text(s,60+(k+.5)*w,1630,50,{a:'center',m:200,t:u-.3}))}}}};
-const pics=ST.map(o=>o.p&&PIC[o.p](o));
-// 数字はタイルで描き、単位はその右に置く
-const nums=ST.map(o=>{const wide=o.n[1].length*135+30,q=glyph(o.n[0],W/2,960,960-wide,620,N),lo=min(...q.map(e=>e.x)),hi=max(...q.map(e=>e.x)),lw=hi-lo+20+wide,x0=60+(960-lw)/2,yb=max(...q.map(e=>e.y+e.h/2));
-  return{L:fill(q.map(e=>({...e,x:e.x-lo+x0+10}))),x:x0+hi-lo+50,y:yb}});
-const TY=k=>420+k*78;
+const RH=min(310,1290/K),RY=k=>420+k*RH,SQ=min(150,RH*.72);
+const VH=1300/WD.length,VY=k=>410+k*VH,NH=1300/ST.length,NY=k=>410+k*NH;
+const TY=k=>440+k*82;
 // 帯が上から下へ流れ、下まで行ったら上に戻る。3周目で、だんだん遅くなって自分のタイプに止まる
-const SPIN=3.3,HOPS=32+mine,hop=n=>S5+.3+SPIN*(1-(1-n/HOPS)**(1/2.6)),rowAt=t=>{const p=HOPS*(1-(1-cl((t-S5-.3)/SPIN))**2.6),k=floor(p+1e-6),r=k%16;return r===15?r:r+cl((p-k-.6)/.4)};
-const bar=(i,t)=>({x:60+(i%60+.5)*16,y:TY(rowAt(t))+(floor(i/60)-4.5)*7.4,w:16.5,h:8,r:0,c:HIT});
-const AY=k=>1330+k*98;
-const big=fill([...icon(mine,W/2,1035,34,INK),...DATA.axis.flatMap((v,k)=>Array.from({length:80},(_,i)=>{const x=floor(i/2),on=(x+.5)/40*100<100-v;return{x:270+(x+.5)*13.5,y:AY(k)+(i%2-.5)*20,w:11,h:17,c:on===(v<50)?INK:'#D39B00'}}))]);
-const ICX=k=>60+(k%4+.5)*240,ICY=k=>510+floor(k/4)*325;
-const cards=all(i=>{const k=i%16,j=floor(i/16)%36;return{x:ICX(k)+(j%6-2.5)*31,y:ICY(k)+(floor(j/6)-2.5)*31,w:32,h:32,r:0,c:k===mine?HIT:'#0B4453'}}),plain=cards.map(p=>({...p,c:'#0B4453'}));
-
-// 移り変わり
-const norm=a=>{const lo=min(...a),hi=max(...a);return a.map(v=>(v-lo)/(hi-lo||1))},rnd=all(()=>R());
-const TR=[{t:-9,L:year},
-{t:.9,L:ask,d:.8,s:.4,o:rnd,z:150},
-{t:S2-.1,L:band,d:.4,s:.15,o:norm(band.map(p=>p.x)),z:0},
-{t:S2+.35,L:rows,d:.3,s:K*STEP,o:all(i=>(rowOf(i)+(i*K/N%1)*.22)/K),z:0},
-...WD.map((_,k)=>({t:WA(k)-.1,L:words[k],d:.65,s:.3,o:rnd,z:120})),
-...ST.flatMap((o,j)=>[...(o.p?[{t:SA(j)-.05,L:pics[j].L instanceof Function?(i,t)=>pics[j].L(i,t-SA(j)):pics[j].L,d:.35,s:.4,o:pics[j].o,z:0}]:[]),{t:SB(j)-.15,L:nums[j].L,d:.5,s:.2,o:rnd,z:120}]),
-{t:S0-.1,L:plain,d:.6,s:.4,o:rnd,z:90},
-{t:S5-.2,L:bar,d:.35,s:.1,o:rnd,z:0},
-{t:S6,L:big,d:.55,s:.35,o:rnd,z:130},
-{t:S7-.1,L:cards,d:.6,s:.4,o:rnd,z:90}];
-const at=(L,i,t)=>typeof L==='function'?L(i,t):L[i];
-function tile(i,t){
-  let k=TR.length-1,u=0;for(;k>0;k--){u=t-TR[k].t-TR[k].o[i]*TR[k].s;if(u>=0)break}
-  if(!k)return year[i];
-  const T=TR[k],b=at(T.L,i,t);u/=T.d;if(u>=1)return b;
-  const a=at(TR[k-1].L,i,t),e=back(u),w=sin(PI*cl(u))*(1-u)*T.z;
-  return{x:mix(a.x,b.x,e)+jit[i][0]*w,y:mix(a.y,b.y,e)+jit[i][1]*w,w:max(1,mix(a.w,b.w,e)),h:max(1,mix(a.h,b.h,e)),r:mix(a.r,b.r,out(u)),c:u<.4?a.c:b.c};
-}
+const SPIN=2.4,HOPS=32+mine,hop=n=>S5+.2+SPIN*(1-(1-n/HOPS)**(1/2.6)),rowAt=t=>{const p=HOPS*(1-(1-cl((t-S5-.2)/SPIN))**2.6),k=floor(p+1e-6),r=k%16;return r===15?r:r+cl((p-k-.6)/.4)};
+const AY=k=>1246+k*136,ICX=k=>PX+(k%4+.5)*PW/4,ICY=k=>520+floor(k/4)*322;
+// 数字は0から数え上げる。数でないものはそのまま出す
+const count=(s,u)=>{const v=+s.replace(/,/g,'');if(isNaN(v))return s;const x=v*out(u);return s.includes('.')?x.toFixed(1):round(x).toLocaleString()};
+const duo=(s,x,y,z,o)=>{text(s,x,y,z,o);const w=min(o.m,g.measureText(s).width);g.fillStyle=AC;box(o.a?x-w:x,y+20,w,14,7);g.fill();if(s.includes(',')){g.save();g.strokeStyle='#fff';g.lineWidth=20;g.lineJoin='round';g.strokeText(s,x,y);g.fillStyle=INK;g.fillText(s,x,y);g.restore()}};
+const figure=(v,unit,x,y,z,t,right)=>{if(t<0)return;const s=count(v,t/.5);g.font=`800 72px ${F}`;const uw=g.measureText(unit).width+18;
+  if(right){text(unit,x,y,72,{a:'right'});duo(s,x-uw,y,z,{a:'right',b:900,m:PW-uw})}else{duo(s,x,y,z,{b:900,m:PW-uw});g.font=`900 ${z}px ${F}`;const w=min(PW-uw,g.measureText(s).width);text(unit,x+w+18,y,72)}};
 
 // 文字
 function text(s,x,y,z,o={}){
-  const m=o.m||960;g.font=`${o.b||800} ${z}px ${F}`;const q=g.measureText(s).width;if(q>m){z=floor(z*m/q);g.font=`${o.b||800} ${z}px ${F}`}
+  const m=o.m||PW;g.font=`${o.b||800} ${z}px ${F}`;const q=g.measureText(s).width;if(q>m){z=floor(z*m/q);g.font=`${o.b||800} ${z}px ${F}`}
   g.textAlign=o.a||'left';g.fillStyle=o.c||INK;
   if(o.t===undefined){g.fillText(s,x,y);return}
   const u=out(o.t/.22);if(u<=0)return;                                 // 行の下からせり上がる
   g.save();g.beginPath();g.rect(0,y-z*.98,W,z*1.28);g.clip();g.fillText(s,x,y+(1-u)*z*1.2);g.restore()}
-function drawWork(k,t){                                                 // いま出ている作品を大きく
-  const [m,n]=DATA.works[k],q=STEP<.6?{}:{t:t-OPEN(k)};text(m,60,1445,56,q);text(n,60,1575,118,q)}
+const title=(s,t)=>text(s,PX,350,76,{t});
+
+// 上の線（いま何場面目か）、サービス名、白い面
+function frame(t){
+  g.fillStyle=PAGE;g.fillRect(0,0,W,H);
+  const n=CUT.length-1,w=(984-(n-1)*10)/n;
+  for(let k=0;k<n;k++){const x=48+k*(w+10),u=cl((t-CUT[k])/(CUT[k+1]-CUT[k]));g.fillStyle='#D3D6DF';box(x,64,w,10,5);g.fill();if(u>0){g.fillStyle=INK;box(x,64,max(10,w*u),10,5);g.fill()}}
+  g.fillStyle=INK;box(48,108,84,84,24);g.fill();text('16',90,166,46,{a:'center',b:900,c:'#fff'});
+  text('AIタイプ診断',156,164,42);text('2026',1032,170,60,{a:'right',b:900});
+  text('By AIハック主夫',W/2,1856,34,{a:'center',b:700,c:GRAY});
+  box(48,P0,984,P1-P0,52);g.fillStyle='#fff';g.fill();g.strokeStyle='#DDE0E8';g.lineWidth=3;g.stroke()}
 
 function render(t){
-  t=cl(t,0,END);g.setTransform(1,0,0,1,0,0);g.fillStyle=BG;g.fillRect(0,0,W,H);
-  if(t>=S5&&t<S6+.3){g.fillStyle='#0C2C40';g.beginPath();g.arc(W/2,H/2,out((t-S5)/.4)*1150,0,7);g.fill()}
-  if(t>=S6&&t<S7+.4){const u=out((t-S6)/.22),v=out((t-S7)/.35),y=TY(mine);g.fillStyle=HIT;const a=mix(y-37,0,u),b=mix(y+37,H,u);g.fillRect(0,mix(a,H,v),W,(b-a)*(1-v))}
-  const inBar=t>=S5+.1&&t<S6;
-  const sj=t>=S4&&t<S0?floor((t-S4)/3):-1;
-  for(let i=N-1;i>=0;i--){
-    const p=tile(i,t);g.setTransform(1,0,0,1,p.x,p.y);
-    const v=tile(i,t-1/60),dx=p.x-v.x,dy=p.y-v.y,q=hypot(dx,dy);
-    if(q>6&&p.w<60&&!inBar){const s=1+min(q*.012,.7),a=atan2(dy,dx);g.rotate(a);g.scale(s,1/Math.sqrt(s));g.rotate(-a)}
-    if(p.r)g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.w/2,-p.h/2,p.w,p.h)}
-  g.setTransform(1,0,0,1,0,0);
-  if(t<S2){text('AIの使い方',60,330,92);text('1年の振り返りと',60,480,136);text('16タイプ診断',60,640,136);text('あなたは何タイプ？',60,1590,118)}
-  if(t>=S2+.1&&t<S3){text('今年作ったもの',60,320,100,{t:t-S2-.1});
-    const z=min(56,RH*.76);DATA.works.forEach(([m,n],k)=>{const u=t-OPEN(k);if(u<0)return;const now=u<STEP||k===K-1,y=RY(k)-RH*.24;
-      g.save();g.beginPath();g.rect(0,y-z*1.1,60+960*cl(u/min(.3,STEP)),z*1.5);g.clip();
-      g.fillStyle=now?HIT:INK;g.fillRect(60,y-z*.62,z*.46,z*.46);text(n,60+z*.95,y,z,{m:800});text(m,1020,y,z*.72,{a:'right'});g.restore()});
-    if(t>=OPEN(0))drawWork(cl(floor((t-OPEN(0))/STEP),0,K-1),t)}
-  WD.forEach(([w,n],k)=>{const u=t-WA(k);if(u<0||u>=2)return;text('AIに言った言葉',60,320,100,k?{}:{t:u});text(n+'回',1020,1500,300,{a:'right',t:u-.6})});
-  if(sj>=0){const o=ST[sj],u=t-SA(sj);text(o.t,60,320,100,{t:u});
-    if(t<SB(sj)-.1){if(o.p&&pics[sj].f)pics[sj].f(u)}else text(o.n[1],nums[sj].x,nums[sj].y,130,{t:t-SB(sj)-.35})}
-  if(t>=S5+.15&&t<S6){text('診断中',60,320,100,{c:PALE,t:t-S5-.15});const h=rowAt(t);
-    TYPES.forEach((y,k)=>text(name(y),84,TY(k)+21,60,{c:abs(h-k)<.5?INK:'#8FB0BA',t:t-S5-.1-k*.01}))}
-  if(t>=S6+.12&&t<S7){const u=back((t-S6-.05)/.3);
-    text('診断結果',W/2,245,60,{a:'center'});g.save();g.translate(W/2,400);g.scale(mix(1.7,1,u),mix(1.7,1,u));text(name(ME),0,82,220,{a:'center',b:900});g.restore();
-    ME[2].split('|').forEach((s,k)=>text(s,W/2,600+k*76,54,{a:'center',t:t-S6-.5-k*.12}));
-    AX.forEach((p,k)=>p.forEach((s,j)=>text(s,j?840:240,AY(k)+22,60,{a:j?'left':'right',c:j===[aq,al,am,ap][k]?INK:'#8F6800',t:t-S6-1.2-k*.12})))}
-  for(const [a,b,me] of [[S0,S5-.2,-1],[S7,99,mine]])if(t>=a+.2&&t<b){text('AIの使い方16タイプ',W/2,320,100,{a:'center',t:t-a-.2});
-    TYPES.forEach((y,k)=>{const u=t-a-.55-k*.03;if(u<0)return;
-      g.globalAlpha=cl(u/.15);icon(k,ICX(k),ICY(k),13).forEach(p=>{g.fillStyle=k===me?INK:PALE;g.fillRect(p.x-5.8,p.y-5.8,11.6,11.6)});g.globalAlpha=1;
-      y[0].split('|').forEach((s,j)=>text(s,ICX(k),ICY(k)+148+j*46,40,{a:'center',m:240}))});
-    if(me>=0)text('By AIハック主夫',1020,1790,36,{a:'right',b:700,t:t-a-1.3})}
+  t=cl(t,0,END);g.setTransform(1,0,0,1,0,0);frame(t);
+  g.save();box(48,P0,984,P1-P0,52);g.clip();                            // 絵と色の面は、白い面の中だけに描く
+  if(t<S2+.4){g.save();g.beginPath();g.rect(0,mix(P0,P1,out((t-S2)/.35)),W,P1);g.clip();cover(t);g.restore()}
+  if(t>=S5+.1&&t<S6){const y=TY(rowAt(t)),u=out((t-S5-.1)/.25);g.fillStyle=AD;g.fillRect(48,y-39,984*u,78)}
+  if(t>=S6&&t<S7+.4){const u=out((t-S6)/.22),v=out((t-S7)/.35),y=TY(mine),a=mix(y-39,P0,u),b=mix(y+39,P1,u);g.fillStyle=AC;g.fillRect(0,a,W,(b-a)*(1-v))}
+  g.restore();
+  if(t>=S2+.1&&t<S3){title('今年作ったもの',t-S2-.1);
+    DATA.works.forEach(([m,n],k)=>{const u=t-OPEN(k);if(u<0)return;const y=RY(k)+RH/2,e=back(u/.25),z=min(68,RH*.5);
+      if(k<K-1){g.fillStyle=OFF;g.fillRect(PX,RY(k)+RH-2,PW*out(u/.4),4)}
+      if(SQ<80){text(m,PX,y+z*.36,z,{c:GRAY,t:u});text(n,PX+130,y+z*.36,z*1.1,{m:PW-130,t:u});return}   // 件数が多いときは、月を文字だけにする
+      g.save();g.translate(PX+SQ/2,y);g.scale(e,e);card(-SQ/2,-SQ/2,SQ,SQ,SQ*.24);text(m,0,SQ*.13,SQ*.36,{a:'center',m:SQ*.8});g.restore();
+      text(n,PX+SQ+max(20,SQ*.3),y+z*.36,z,{m:PW-SQ*1.3-20,t:u-.05})})}
+  if(t>=S3+.1&&t<S4){title('AIに言った言葉',t-S3-.1);
+    WD.forEach(([w,n],k)=>{const u=t-WA(k);if(u<0)return;const y=VY(k)+18,e=back(u/.3);  // 自分が送ったメッセージの形
+      g.font=`800 72px ${F}`;const bw=min(PW,g.measureText(w).width+104);
+      g.save();g.translate(PR,y+136);g.scale(e,e);card(-bw,-136,bw,136,[56,56,14,56]);text(w,-bw/2,-42,72,{a:'center',m:bw-80});g.restore();
+      figure(n.toLocaleString(),'回',PR,y+352,190,u-.15,true)})}
+  if(t>=S4+.1&&t<S0){title('今年の記録',t-S4-.1);
+    ST.forEach((o,k)=>{const u=t-SA(k);if(u<0)return;const y=NY(k);if(k){g.fillStyle=OFF;g.fillRect(PX,y-6,PW*out(u/.3),4)}
+      text(o.t,PX,y+94,54,{t:u});figure(o.n[0],o.n[1],PX,y+334,240,u-.1)})}
+  if(t>=S5+.1&&t<S6){title('診断中',t-S5-.1);const h=rowAt(t);
+    TYPES.forEach((y,k)=>text(NAME(y),PX,TY(k)+20,54,{c:round(h)===k?'#fff':GRAY,t:t-S5-.1-k*.01}))}
+  if(t>=S6+.12&&t<S7){const u=back((t-S6-.05)/.3),[pre,job]=ME[0].split('|');
+    g.save();g.globalAlpha=cl((t-S6-.12)/.15);card(70,598,940,1156,40,'#fff',null);g.restore();
+    art(mine,PX+145,418,280,{u:(t-S6-.15)/.7,fill:'#fff',w:4});
+    card(PR-224,292,252,88,44,'#fff',null);text('診断結果',PR-98,353,46,{a:'center'});g.save();g.translate(PX,860);g.scale(mix(1.4,1,u),mix(1.4,1,u));text(pre,0,-146,84,{b:900});text(job,0,24,176,{b:900});g.restore();
+    ME[1].split('|').forEach((s,k)=>text(s,PX,966+k*66,46,{t:t-S6-.4-k*.1}));
+    AX.forEach((p,k)=>{const v=DATA.axis[k],q=t-S6-.9-k*.1,r=[aq,al,am,ap][k],f=PW*(r?v:100-v)/100*out(q/.5);if(q<0)return;
+      p.forEach((s,j)=>text(s+' '+(j?v:100-v)+'%',j?PR:PX,AY(k)+8,46,{a:j?'right':'left',b:j===r?900:500,t:q}));
+      const y=AY(k)+28;g.save();box(PX,y,PW,34,17);g.fillStyle='#fff';g.fill();g.clip();g.fillStyle=AC;g.fillRect(r?PR-f:PX,y,f,34);g.restore();
+      g.strokeStyle=INK;g.lineWidth=5;box(PX,y,PW,34,17);g.stroke()})}
+  for(const [a,b,me] of [[S0,S5,-1],[S7,99,mine]])if(t>=a+.15&&t<b){title(me<0?'16タイプ':'16タイプの中の'+ME[0].split('|')[1],t-a-.15);
+    TYPES.forEach((y,k)=>{const u=t-a-.2-k*.025;if(u<0)return;const hit=me<0||k===me,c=hit?INK:GRAY,e=back(u/.25);
+      if(k===me){g.save();g.translate(ICX(k),ICY(k)+50);g.scale(e,e);g.fillStyle=AC;box(-107,-146,214,180,36);g.fill();g.restore()}
+      art(k,ICX(k),ICY(k)-6,172,{e,line:c,fill:me<0?AC:k===me?'#fff':null});
+      const [pre,job]=y[0].split('|');text(pre,ICX(k),ICY(k)+122,28,{a:'center',m:200,c});text(job,ICX(k),ICY(k)+176,48,{a:'center',m:200,c})})}
 }
 
 // 音
@@ -182,10 +181,10 @@ async function sound(){
     x.setValueAtTime(500,0);x.exponentialRampToValueAtTime(19000,S2);x.setValueAtTime(19000,S0-.3);x.exponentialRampToValueAtTime(420,S0+.4);x.setValueAtTime(420,S5);x.exponentialRampToValueAtTime(3500,S6-.25);x.setValueAtTime(19000,S6-.1);
     const part=(a,b,o)=>{const s=ac.createBufferSource();s.buffer=lp;s.loop=true;s.loopStart=LS;s.loopEnd=LS+4;s.connect(q);s.start(a,LS+o);s.stop(b)};
     v.gain.value=.8;part(0,S6-.25,3);part(S6,END-.5,2)}catch{}
-  boom(1.7,.7);DATA.works.forEach((_,k)=>tick(OPEN(k),.16));
-  WD.forEach((_,k)=>boom(WA(k)+.6));
-  ST.forEach((o,j)=>boom(SB(j)+.3));
-  for(let t=S5+.2;t<S6-.3;t+=.05)noise(t,.06,.02+.2*((t-S5)/3.6)**3,1200+900*(t-S5));
+  boom(1.3,.7);DATA.works.forEach((_,k)=>tick(OPEN(k),.16));
+  WD.forEach((_,k)=>boom(WA(k)+.1,.8));
+  ST.forEach((_,j)=>boom(SA(j)+.2,.8));
+  for(let t=S5+.2;t<S6-.3;t+=.05)noise(t,.06,.02+.2*((t-S5)/2.7)**3,1200+900*(t-S5));
   for(let k=1;k<=HOPS;k++)tick(hop(k),k===HOPS?.5:.3);
   boom(S6,1.2);noise(S6,1.1,.22,5000,'highpass');boom(END-.5);
   const b=await ac.startRendering(),d=[0,1].map(c=>b.getChannelData(c));let q=0;
@@ -201,7 +200,7 @@ async function start(dest,tick,done){
   const me=cur={s},t0=ctx.currentTime+.06;s.start(t0);
   const draw=()=>{const t=ctx.currentTime-t0;render(max(0,t));tick&&tick(t);if(t>=END&&cur===me){stop();render(END);done&&done()}};
   const loop=()=>{if(cur!==me)return;draw();if(cur===me)me.r=requestAnimationFrame(loop)};me.i=setInterval(()=>{if(cur===me&&document.hidden)draw()},250);loop()}
-$('share').onclick=()=>open('https://x.com/intent/post?text='+encodeURIComponent(`AIの使い方16タイプ診断、私は${name(ME)}でした。あなたは何タイプ？`),'_blank','noopener');
+$('share').onclick=()=>open('https://x.com/intent/post?text='+encodeURIComponent(`2026年のAIタイプ診断、私は${NAME(ME)}でした。あなたは何タイプ？`),'_blank','noopener');
 $('play').onclick=()=>{msg('');start()};
 $('save').onclick=async()=>{
   const lock=v=>{['play','save','share'].forEach(i=>$(i).disabled=v)};
