@@ -202,6 +202,31 @@ async function start(dest,tick,done){
   const me=cur={s},t0=ctx.currentTime+.06;s.start(t0);
   let last=0;const draw=()=>{last=performance.now();const t=ctx.currentTime-t0;render(max(0,t));tick&&tick(t);if(t>=END&&cur===me){stop();render(END);done&&done()}};
   const loop=()=>{if(cur!==me)return;draw();if(cur===me)me.r=requestAnimationFrame(loop)};me.i=setInterval(()=>{if(cur===me&&performance.now()-last>(document.hidden?6:40))draw()},8);loop()}      // タブが裏に回ると requestAnimationFrame が止まるので、代わりに描く
+// ブラウザが録ったmp4は、長さが0のまま細かく分かれている。再生アプリが長さを間違えるので、長さと目次の入ったふつうのmp4に組み直す
+function tidy(a){
+  const d=new DataView(a.buffer),I=o=>d.getUint32(o),L=o=>I(o)*2**32+I(o+4),bad=()=>{throw Error('mp4')};
+  const kids=(s,e)=>{const r=[];while(s+8<=e){let z=I(s),b=s+8;if(z===1){z=L(b);b+=8}else if(!z)z=e-s;if(z<8||s+z>e)bad();r.push({t:String.fromCharCode(...a.subarray(s+4,s+8)),s,b,e:s+z});s+=z}return r};
+  const get=(p,t)=>kids(p.b,p.e).find(x=>x.t===t)||bad(),raw=x=>a.slice(x.s,x.e),top=kids(0,a.length),ft=top.find(x=>x.t==='ftyp'),mv=top.find(x=>x.t==='moov'),v1=x=>a[x.b];
+  const TR={};for(const k of kids(mv.b,mv.e))if(k.t==='trak'){const h=get(k,'tkhd');TR[I(h.b+(v1(h)?20:12))]={k,h,s:[],c:[]}}
+  const X={};for(const x of kids(get(mv,'mvex').b,get(mv,'mvex').e))if(x.t==='trex')X[I(x.b+4)]=[I(x.b+12),I(x.b+16),I(x.b+20)];
+  for(const m of top)if(m.t==='moof')for(const f of kids(m.b,m.e))if(f.t==='traf'){
+    const h=get(f,'tfhd'),F=I(h.b)&0xffffff,id=I(h.b+4),T=TR[id]||bad();let o=h.b+8,base=m.s,[dd,ds,df]=X[id]||[0,0,0];
+    if(F&1){base=L(o);o+=8}if(F&2)o+=4;if(F&8){dd=I(o);o+=4}if(F&16){ds=I(o);o+=4}if(F&32)df=I(o);
+    const q=get(f,'tfdt');let t=v1(q)?L(q.b+4):I(q.b+4),pos=base;
+    for(const r of kids(f.b,f.e))if(r.t==='trun'){const R=I(r.b)&0xffffff,n=I(r.b+4);let p=r.b+8,first=null;if(R&1){pos=base+d.getInt32(p);p+=4}if(R&4){first=I(p);p+=4}if(!n)continue;
+      T.c.push([pos,n]);for(let i=0;i<n;i++){let u=dd,z=ds,g=i||first===null?df:first,c=0;if(R&256){u=I(p);p+=4}if(R&512){z=I(p);p+=4}if(R&1024){g=I(p);p+=4}if(R&2048){c=d.getInt32(p);p+=4}
+        T.s.push({t,u,z,c,k:!(g&65536)});t+=u;pos+=z;if(pos>a.length)bad()}}}
+  const cat=p=>{const r=new Uint8Array(p.reduce((n,x)=>n+x.length,0));let o=0;for(const x of p){r.set(x,o);o+=x.length}return r};
+  const w=n=>{const r=new Uint8Array(n.length*4),v=new DataView(r.buffer);n.forEach((x,i)=>v.setUint32(i*4,x));return r},box=(t,...p)=>{const b=cat(p);return cat([w([b.length+8]),Uint8Array.from(t,c=>c.charCodeAt(0)),b])};
+  const put=(x,v,o0,o1)=>{const r=raw(x),q=new DataView(r.buffer),y=x.b-x.s+(v1(x)?o1:o0);if(v1(x)){q.setUint32(y,0);q.setUint32(y+4,v)}else q.setUint32(y,v);return r};
+  const runs=v=>{const r=[];for(const x of v)r.length&&r[r.length-1][1]===x?r[r.length-1][0]++:r.push([1,x]);return[0,r.length,...r.flat()]};
+  const mh=get(mv,'mvhd'),ms=I(mh.b+(v1(mh)?20:12)),scale=T=>{const x=get(get(T.k,'mdia'),'mdhd');return I(x.b+(v1(x)?20:12))},Ts=Object.values(TR).filter(T=>T.s.length);if(!Ts.length)bad();
+  for(const T of Ts){const s=T.s;s.forEach((x,i)=>{if(s[i+1])x.u=max(0,s[i+1].t-x.t)});T.n=s.reduce((n,x)=>n+x.u,0);T.ms=round(T.n/scale(T)*ms)}
+  const moov=sh=>box('moov',put(mh,max(...Ts.map(T=>T.ms)),16,24),...Ts.map(T=>{const md=get(T.k,'mdia'),mi=get(md,'minf'),s=T.s,key=s.flatMap((x,i)=>x.k?[i+1]:[]);
+    return box('trak',put(T.h,T.ms,20,28),box('mdia',put(get(md,'mdhd'),T.n,16,24),raw(get(md,'hdlr')),box('minf',...kids(mi.b,mi.e).filter(x=>x.t!=='stbl').map(raw),
+      box('stbl',raw(get(get(mi,'stbl'),'stsd')),box('stts',w(runs(s.map(x=>x.u)))),...(s.some(x=>x.c)?[box('ctts',w(runs(s.map(x=>x.c))))]:[]),...(key.length<s.length?[box('stss',w([0,key.length,...key]))]:[]),
+        box('stsc',w([0,T.c.length,...T.c.flatMap((c,i)=>[i+1,c[1],1])])),box('stsz',w([0,0,s.length,...s.map(x=>x.z)])),box('stco',w([0,T.c.length,...T.c.map(c=>c[0]+sh)]))))))}));
+  const head=raw(ft),rest=a.subarray(mv.e),z=moov(0).length;return cat([head,moov(head.length+z+8-mv.e),w([rest.length+8]),Uint8Array.from('mdat',c=>c.charCodeAt(0)),rest])}
 $('share').onclick=()=>open('https://x.com/intent/post?text='+encodeURIComponent(`2026年のAIタイプ診断、私は${NAME(ME)}でした。あなたは何タイプ？`),'_blank','noopener');
 $('play').onclick=()=>{msg('');start()};
 $('save').onclick=async()=>{
@@ -213,7 +238,8 @@ $('save').onclick=async()=>{
     const opt={mimeType:type,videoBitsPerSecond:12e6,audioBitsPerSecond:192e3},pre=new MediaRecorder(st,opt),e=performance.now()+1500;
     pre.start();while(performance.now()<e){render(performance.now()%2/1e3);await wait(33)}pre.stop();render(0);      // 録り始めはコマが抜けるので、一度捨てる
     const rec=new MediaRecorder(st,opt),parts=[],mp4=type.startsWith('video/mp4');rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
-    rec.onstop=()=>{const a=document.createElement('a');window.video=new Blob(parts,{type});a.href=URL.createObjectURL(video);a.download='ai-type.'+(mp4?'mp4':'webm');a.click();lock(false);
+    rec.onstop=async()=>{const a=document.createElement('a');let v=new Blob(parts,{type});if(mp4)try{v=new Blob([tidy(new Uint8Array(await v.arrayBuffer()))],{type})}catch{}
+      window.video=v;a.href=URL.createObjectURL(video);a.download='ai-type.'+(mp4?'mp4':'webm');a.click();lock(false);
       msg(a.download+' を保存しました。'+(mp4?'Xの投稿に添付してください':'Xに載せるときは、Chrome か Edge か Safari で保存してください'))};
     rec.start(1000);await start(dst,t=>msg('録画中です。このタブを開いたままにしてください　残り'+max(0,ceil(END-t))+'秒'),()=>setTimeout(()=>rec.stop(),120));
   }catch(e){lock(false);msg('保存できませんでした。Chrome か Edge か Safari で開いてください')}};
