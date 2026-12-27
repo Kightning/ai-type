@@ -80,6 +80,14 @@ const card=(x,y,w,h,r,f='#fff',b=AC,d=12)=>{if(b){g.fillStyle=b;box(x+d,y+d,w,h,
 const PX=112,PW=856,PR=PX+PW,P0=230,P1=1780,PAGE='#F1F2F6',box=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
 
 const D=DATA,HR=D.hours,sum=a=>a.reduce((x,y)=>x+y,0),cnt=v=>[v.toLocaleString(),'回'],night=sum(HR.slice(0,5));
+// 診断結果に添えるひとこと3つ。1つ目はいちばん偏っている割合のいじり、2つ目は2番目に偏っている割合のほめ、3つ目は使い方の記録で目安をいちばん大きく超えたもの
+const ALL=sum(HR),part=(a,b)=>ALL<30?0:sum(HR.slice(a,b))/ALL,TH=(D.words.find(w=>w[0]==='ありがとう')||[0,0])[1]/(ALL||1);
+const SAY=[[['AIに丸投げ','任せ上手'],['心配性','質問上手']],[['口数少なめ','指示が簡潔'],['指示が作文','説明が丁寧']],[['すぐOKしがち','即断即決'],['推敲しすぎ','妥協しない']],[['シングルタスク'],[]]];      // 軸ごとに、左の側［いじり, ほめ］、右の側［いじり, ほめ］。集中は1つだけ、並行は無し
+const LEAN=D.axis.map((v,k)=>[abs(v-50),SAY[k][+(v>=50)]]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]).filter(x=>x.length);
+const USE=[['夜行性',(part(22,24)+part(0,5))/.25],['朝型',part(5,9)/.25],['AI謝りがち',ALL<30?0:D.sorry/(ALL+300)/.015],['お礼少なめ',ALL>=200&&TH<.005?1.2:0],['お礼上手',ALL<30?0:TH/.02],['注文多め',min(D.axis[1],D.axis[2])/60],['スキル職人',(D.skills||0)/15],['トークン消費多め',ALL/3000]].filter(x=>x[1]>=1).sort((a,b)=>b[1]-a[1]);
+const U=USE.length?USE[0][0]:LEAN[2][1]||LEAN[2][0],TEASE=['夜行性','AI謝りがち','お礼少なめ','注文多め','トークン消費多め'].includes(U);
+// 上の2つに集中が入ったら、もう片方は、3つ目がいじりならほめ、ほめならいじりにする
+const DIS=[...(LEAN[0][1]&&LEAN[1][1]?[LEAN[0][0],LEAN[1][1]]:[LEAN[0],LEAN[1]].map(x=>x[1]?x[+TEASE]:x[0])),U];
 // 上から3つを出す。0の項目は飛ばして、次の項目に替える
 const ST=[['AIへの頼みごと',cnt(sum(HR))],['作ったスキル',[(D.skills||0)+'','個']],['AIが謝った回数',cnt(D.sorry)],['AIの連続利用',[D.streak+'','日']],['AIの深夜利用',cnt(night)]].filter(([,n])=>parseFloat(n[0])>0).slice(0,3).map(([t,n])=>({t,n}));
 
@@ -158,6 +166,9 @@ function render(t){
     art(mine,PX+145,418,280,{u:(t-S6-.15)/.7,fill:'#fff',w:4});
     card(PR-224,292,252,88,44,'#fff',null);text('診断結果',PR-98,353,46,{a:'center'});g.save();g.translate(PX,860);g.scale(mix(1.4,1,u),mix(1.4,1,u));text(pre,0,-146,84,{b:900});text(job,0,24,176,{b:900});g.restore();
     ME[1].split('|').forEach((s,k)=>text(s,PX,966+k*66,46,{t:t-S6-.4-k*.1}));
+    // いちばん長いものを1段目、残り2つを2段目に、右へそろえて置く
+    const [A,B,C]=[...DIS].sort((a,b)=>b.length-a.length);let zz=44;const wd=x=>{g.font=`800 ${zz}px ${F}`;return g.measureText(x).width+44};while(zz>32&&max(wd(A),wd(B)+wd(C)+12)>588)zz--;
+    const wA=wd(A),wB=wd(B),wC=wd(C),RX=PR+28;[[A,RX-wA/2,438,wA],[B,RX-wC-12-wB/2,528,wB],[C,RX-wC/2,528,wC]].forEach(([x,cx,cy,w],k)=>{const e=back((t-S6-.65-k*.15)/.25);if(t<S6+.65+k*.15)return;g.save();g.translate(cx,cy);g.scale(e,e);g.fillStyle=INK;box(-w/2,-38,w,76,38);g.fill();text(x,0,zz*.36,zz,{a:'center',c:'#fff'});g.restore()});
     AX.forEach((p,k)=>{const v=DATA.axis[k],q=t-S6-.9-k*.1,r=[aq,al,am,ap][k],f=PW*(r?v:100-v)/100*out(q/.5);if(q<0)return;
       p.forEach((s,j)=>text(s+' '+(j?v:100-v)+'%',j?PR:PX,AY(k)+8,46,{a:j?'right':'left',b:j===r?900:500,t:q}));
       const y=AY(k)+28;g.save();box(PX,y,PW,34,17);g.fillStyle='#fff';g.fill();g.clip();g.fillStyle=AC;g.fillRect(r?PR-f:PX,y,f,34);g.restore();
