@@ -4,26 +4,26 @@
 // ▼ 書き換えるのはここだけ
 const DATA={
   works:[["8月","作った物の名前"],["9月","作った物の名前"]],
-  words:[["もっと",10],["いい感じ",5],["ありがとう",1]],
-  axis:[40,60,60,60],
+  words:[["口ぐせ1",0],["口ぐせ2",0],["ありがとう",0]],
+  axis:[0,0,0,0],
   sorry:5,streak:10,skills:3,
   hours:[0,0,0,0,0,0,0,1,2,3,3,3,3,3,3,3,3,3,3,4,5,5,4,2]
 };
 // ▲ ここまで
 </script>
 <style>
-body{margin:0;background:#F1F2F6;color:#1D1C1D;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif}
+body{margin:0;background:#F1F2F6;color:#3B393C;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif}
 main{width:min(100vw,calc((100vh - 116px)*.5625));margin:auto}canvas{display:block;width:100%}
 div{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 0}
-button{flex:1 0 auto;padding:0 8px;min-height:48px;font-family:inherit;font-size:16px;font-weight:700;border-radius:10px;border:1px solid #C9CCD6;background:#fff;color:#1D1C1D;cursor:pointer}
-#save{background:#1D1C1D;border-color:#1D1C1D;color:#fff}button:disabled{opacity:.45}p{margin:8px 16px;font-size:15px}
+button{flex:1 0 auto;padding:0 8px;min-height:48px;font-family:inherit;font-size:16px;font-weight:700;border-radius:10px;border:1px solid #C9CCD6;background:#fff;color:#3B393C;cursor:pointer}
+#save{background:#3B393C;border-color:#3B393C;color:#fff}button:disabled{opacity:.45}p{margin:8px 16px;font-size:15px}
 </style>
 <main><canvas id="c" width="1080" height="1920"></canvas><div><button id="play">再生</button><button id="save">動画を保存</button><button id="share">Xで共有</button></div><p id="msg" role="status"></p></main>
 <script>
 const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),W=1080,H=1920;
 const F='"Noto Sans JP","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif';
-// 黒と差し色の2色。ADは白い文字をのせる面の色。表紙と診断中は差し色の上に白い文字、診断結果は白い面に黒い文字
-const INK='#1D1C1D',AC='#F47B54',AD='#F47B54',GRAY='#80828F',OFF='#E1E4EC';
+// 黒と差し色の2色。ADは白い文字をのせる面の色。診断中は差し色の上に白い文字、診断結果は白い面に黒い文字
+const INK='#3B393C',AC='#F47B54',AD='#F47B54',GRAY='#80828F',OFF='#E1E4EC';
 const NAME=y=>y[0].replace('|','');
 // 4つの軸の組み合わせで16通り。並びは 短文→長文、依頼→質問、即決→推敲、集中→並行
 const AX=[['依頼','質問'],['短文','長文'],['即決','推敲'],['集中','並行']];
@@ -86,13 +86,17 @@ const ST=[['AIへの頼みごと',cnt(sum(HR))],['作ったスキル',[(D.skills
 // 秒数（0.5秒が1拍）。言葉と数字は、それぞれ1画面に3つまで
 const WD=DATA.words.slice(0,3),K=DATA.works.length,S2=2.5,STEP=min(.6,4/K),OPEN=k=>S2+.3+k*STEP,S3=ceil((OPEN(K)+.9)*2)/2,WA=k=>S3+.2+k*.45,S4=S3+3,SA=j=>S4+.2+j*.55,S0=S4+3.5,S5=S0+2,S6=S5+3,S7=S6+5.5,END=S7+4,CUT=[0,S2,S3,S4,S0,S5,S6,S7,END];
 
-// 表紙。白地に線画を散らし、中央に題名の札を置く
-const SCAT=[[9,175,365,185,-.16],[3,415,335,160,.12],[7,665,365,185,-.1],[12,905,350,185,.12],[0,265,590,170,.1],[6,540,575,165,-.12],[14,815,590,175,.1],[5,945,1525,185,.1],[8,140,1525,185,-.1],[2,335,1670,170,-.14],[11,560,1690,165,.06],[13,785,1670,185,-.06]];
+// 表紙。年を大きく置き、下の入力欄に問いかけが打ち込まれる
+const ASK='あなたは何タイプ？';
 function cover(t){
-  SCAT.forEach(([k,x,y,z,a],i)=>art(k,x,y,z*1.1,{a}));
-  card(130,715,820,600,40,AD,INK,16);
-  text('2026',W/2,1050,360,{a:'center',b:900,c:'#fff',m:740});text('AIタイプ診断',W/2,1232,130,{a:'center',b:900,c:'#fff',m:740});
-  if(t>.9){const e=back((t-.9)/.25);g.save();g.translate(W/2,1412);g.scale(e,e);g.fillStyle=INK;box(-330,-54,660,108,54);g.fill();text('あなたは何タイプ？',0,22,62,{a:'center',b:900,c:'#fff'});g.restore()}
+  g.fillStyle=PAGE;g.fillRect(0,100,W,1700);
+  text('2026',W/2,822,352,{a:'center',b:900,m:685});text('AIタイプ診断',W/2,998,128,{a:'center',b:900,m:856});
+  card(190,1120,700,140,40,'#fff',null);const n=cl(floor((t-.6)/.09),0,ASK.length),s=ASK.slice(0,n);
+  text(s,234,1207,50,{b:700,m:500});g.font=`700 50px ${F}`;const w=g.measureText(s).width;
+  if(n<ASK.length||t%1<.5){g.fillStyle=AC;g.fillRect(238+w,1162,5,56)}
+  g.fillStyle=n<ASK.length?OFF:AC;box(778,1147,86,86,24);g.fill();
+  g.strokeStyle=n<ASK.length?'#fff':INK;g.lineWidth=8;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(821,1212);g.lineTo(821,1169);g.moveTo(802,1188);g.lineTo(821,1169);g.lineTo(840,1188);g.stroke();
+  [3,11,6,15].forEach((k,i)=>art(k,W/2+(i-1.5)*176,1380,116));
 }
 
 // 並べ方
@@ -101,7 +105,7 @@ const VH=1300/WD.length,VY=k=>410+k*VH,NH=1300/ST.length,NY=k=>410+k*NH;
 const TY=k=>440+k*82;
 // 帯が上から下へ流れ、下まで行ったら上に戻る。3周目で、だんだん遅くなって自分のタイプに止まる
 const SPIN=2.4,HOPS=32+mine,hop=n=>S5+.2+SPIN*(1-(1-n/HOPS)**(1/2.6)),rowAt=t=>{const p=HOPS*(1-(1-cl((t-S5-.2)/SPIN))**2.6),k=floor(p+1e-6),r=k%16;return r===15?r:r+cl((p-k-.6)/.4)};
-const AY=k=>1246+k*136,ICX=k=>PX+(k%4+.5)*PW/4,ICY=k=>520+floor(k/4)*322;
+const AY=k=>1246+k*136,ICX=k=>60+(k%4+.5)*240,ICY=k=>520+floor(k/4)*322;
 // 数字は0から数え上げる。数でないものはそのまま出す
 const count=(s,u)=>{const v=+s.replace(/,/g,'');if(isNaN(v))return s;const x=v*out(u);return s.includes('.')?x.toFixed(1):round(x).toLocaleString()};
 const duo=(s,x,y,z,o)=>{text(s,x,y,z,o);const w=min(o.m,g.measureText(s).width);g.fillStyle=AC;box(o.a?x-w:x,y+20,w,14,7);g.fill();if(s.includes(',')){g.save();g.strokeStyle='#fff';g.lineWidth=20;g.lineJoin='round';g.strokeText(s,x,y);g.fillStyle=INK;g.fillText(s,x,y);g.restore()}};
@@ -123,14 +127,13 @@ function frame(t){
   const n=CUT.length-1,w=(984-(n-1)*10)/n;
   for(let k=0;k<n;k++){const x=48+k*(w+10),u=cl((t-CUT[k])/(CUT[k+1]-CUT[k]));g.fillStyle='#D3D6DF';box(x,64,w,10,5);g.fill();if(u>0){g.fillStyle=INK;box(x,64,max(10,w*u),10,5);g.fill()}}
   g.fillStyle=INK;box(48,108,84,84,24);g.fill();text('16',90,166,46,{a:'center',b:900,c:'#fff'});
-  text('AIタイプ診断',156,164,42);text('2026',1032,170,60,{a:'right',b:900});
-  text('By AIハック主夫',W/2,1856,34,{a:'center',b:700,c:GRAY});
+  text('AIタイプ診断',154,169,54);text('2026',1032,172,68,{a:'right',b:900});
+  text('By AIハック主夫',W/2,1862,48,{a:'center',b:700,c:'#5C5E6B'});
   box(48,P0,984,P1-P0,52);g.fillStyle='#fff';g.fill();g.strokeStyle='#DDE0E8';g.lineWidth=3;g.stroke()}
 
 function render(t){
   t=cl(t,0,END);g.setTransform(1,0,0,1,0,0);frame(t);
   g.save();box(48,P0,984,P1-P0,52);g.clip();                            // 絵と色の面は、白い面の中だけに描く
-  if(t<S2+.4){g.save();g.beginPath();g.rect(0,mix(P0,P1,out((t-S2)/.35)),W,P1);g.clip();cover(t);g.restore()}
   if(t>=S5+.1&&t<S6){const y=TY(rowAt(t)),u=out((t-S5-.1)/.25);g.fillStyle=AD;g.fillRect(48,y-39,984*u,78)}
   if(t>=S6&&t<S7+.4){const u=out((t-S6)/.22),v=out((t-S7)/.35),y=TY(mine),a=mix(y-39,P0,u),b=mix(y+39,P1,u);g.fillStyle=AC;g.fillRect(0,a,W,(b-a)*(1-v))}
   g.restore();
@@ -147,7 +150,7 @@ function render(t){
       figure(n.toLocaleString(),'回',PR,y+352,190,u-.15,true)})}
   if(t>=S4+.1&&t<S0){title('今年の記録',t-S4-.1);
     ST.forEach((o,k)=>{const u=t-SA(k);if(u<0)return;const y=NY(k);if(k){g.fillStyle=OFF;g.fillRect(PX,y-6,PW*out(u/.3),4)}
-      text(o.t,PX,y+94,54,{t:u});figure(o.n[0],o.n[1],PX,y+334,240,u-.1)})}
+      text(o.t,PX,y+120,62,{t:u});figure(o.n[0],o.n[1],PX,y+310,160,u-.1)})}
   if(t>=S5+.1&&t<S6){title('診断中',t-S5-.1);const h=rowAt(t);
     TYPES.forEach((y,k)=>text(NAME(y),PX,TY(k)+20,54,{c:round(h)===k?'#fff':GRAY,t:t-S5-.1-k*.01}))}
   if(t>=S6+.12&&t<S7){const u=back((t-S6-.05)/.3),[pre,job]=ME[0].split('|');
@@ -165,7 +168,8 @@ function render(t){
     TYPES.forEach((y,k)=>{const u=t-a-.2-k*.025;if(u<0)return;const on=k===me&&q>0,y0=ICY(k)+dy,c=me<0||on?INK:GRAY,e=back(u/.25);
       if(on){g.save();g.translate(ICX(k),y0+50);const z=back(q/.3);g.scale(z,z);g.fillStyle=AC;box(-107,-146,214,180,36);g.fill();g.restore()}
       art(k,ICX(k),y0-6,172,{e,line:c,fill:me<0?AC:on?'#fff':null});
-      const [pre,job]=y[0].split('|');text(pre,ICX(k),y0+122,28,{a:'center',m:200,c});text(job,ICX(k),y0+176,48,{a:'center',m:200,c})})}
+      const [pre,job]=y[0].split('|');text(pre,ICX(k),y0+120,40,{a:'center',m:232,c});text(job,ICX(k),y0+180,54,{a:'center',m:232,c})})}
+  if(t<S2+.4){g.save();g.beginPath();g.rect(0,mix(100,1800,out((t-S2)/.35)),W,1800);g.clip();cover(t);g.restore()}      // 表紙は画面いっぱい。上から下へ消える
 }
 
 // 音
